@@ -1,0 +1,141 @@
+---
+title: "Global Housing Market Analysis"
+author: "Tyler Priestley"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+```
+
+# Introduction
+Hello Everyone, my name is Tyler Priestley and this is my Project 1 Presentation.
+
+My topic is: Global Housing Market Analysis
+
+This project explores the global housing market using key affordability and pricing indicators. Our goals:
+- Identify the most and least affordable housing markets using a ratio that compares income to home prices
+- Explore relationships between indices like home price and rent using a couple of indexes and Home Price-to-Rent Ratio
+- Visualize regional and international trends
+
+# Load Libraries
+
+```{r}
+library(tidyverse)
+library(readr)
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(janitor)
+library(plotly)
+library(DT)
+```
+
+# Load the Data
+The data set I used comes from a public economic index repository and has data from 20 different major countries.(I will put the link to it in a pdf attached to the assignment)
+
+```{r}
+housing <- read_csv("global_housing_market_extended.csv")
+housing <- janitor::clean_names(housing)
+glimpse(housing)
+```
+
+## Create Home Price to Rent Ratio
+This ratio will determine if it is better to rent or own a home by comparing the rent to the home price. 
+```{r}
+# Create Home price to rent ratio
+housing <- housing %>%
+  mutate(house_price_to_rent_ratio = house_price_index / rent_index)
+
+summary(housing)
+```
+## Explanation of the Index's Used
+```{r}
+library(knitr)
+
+index_table <- tribble(
+  ~Metric, ~Measures, ~`Higher Value Means`, ~Insight,
+  "Home Price Index", "Home prices over time", "Home prices are rising", "Market pressure on buyers",
+  "Rent Index", "Rent prices over time", "Rents are rising", "Cost of living for renters",
+  "Affordability Ratio", "Income vs. home prices", "Homes are more affordable", "Income is keeping pace with prices",
+  "Home Price-to-Rent Ratio  ", "Buying vs. renting cost efficiency", "Better to rent", "Reveals housing market balance"
+)
+
+kable(index_table, format = "html", caption = "Summary of Key Housing Market Metrics")
+```
+
+## Interactive Table
+This table lets you look at the data in more of an interactive way. You can search for countries and years, and you can scroll through and see what everything looks like in a human readable way. 
+```{r}
+datatable(housing, options = list(pageLength = 10, scrollX = TRUE))
+```
+
+# Exploratory Data Analysis
+
+## Top 10 Countries by Affordability Ratio
+According to this graph, Russia is the most affordable housing market, with the United Kingdom being the second. 
+```{r}
+top_affordable <- housing %>%
+  arrange(desc(affordability_ratio)) %>%
+  select(country, affordability_ratio) %>%
+  head(18) #glitches out dont fix
+
+ggplot(top_affordable, aes(x = reorder(country, affordability_ratio), y = affordability_ratio)) +
+  geom_col(fill = "darkred") +
+  coord_flip() +
+  labs(title = "Top 10 Countries by Affordability Ratio",
+       x = "Country", y = "Affordability Ratio")
+```
+
+## Rent Index Leaders
+According to this graph, Italy has the highest rising rent rates, with second being tied by South Africa and Mexico. Notice that the leaders in the previous graph are not on this graph (Russia, UK, Italy, Sweden, India).
+
+```{r}
+top_rent <- housing %>%
+  arrange(desc(rent_index)) %>%
+  select(country, rent_index) %>%
+  head(14) #also glitched dont fix
+
+ggplot(top_rent, aes(x = reorder(country, rent_index), y = rent_index)) +
+  geom_col(fill = "skyblue") +
+  coord_flip() +
+  labs(title = "Top 10 Countries by Rent Index",
+       x = "Country", y = "Rent Index")
+```
+
+## Price-to-Rent Ratio vs. Affordability
+This Graph gives a simple linear regression model to try to compare that when the Home price to rent ratio gets higher, the affordability ratio gets lower. This weak positive relationship means renting markets are less affordable then buying markets, however the relationship between renting and buying is not consistent due to how spread out the graph is.
+```{r}
+ggplot(housing, aes(x = house_price_to_rent_ratio, y = affordability_ratio)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE, color = "orangered") +
+  labs(title = "Affordability vs. Price-to-Rent Ratio",
+       x = "Home Price to Rent Ratio", y = "Affordability Ratio")
+```
+
+## Interactive Visualization for Price-to-Rent Ratio vs. Affordability
+This is very similar to the previous graph, however you can see what country each dot is. 
+```{r}
+plot_ly(housing, x = ~house_price_to_rent_ratio, y = ~affordability_ratio,
+        type = 'scatter', mode = 'markers',
+        text = ~paste("Country:", country),
+        marker = list(color = 'purple', size = 10)) %>%
+  layout(title = "Interactive: Price-to-Rent vs Affordability",
+         xaxis = list(title = "Price-to-Rent Ratio"),
+         yaxis = list(title = "Affordability Ratio"))
+```
+
+# Conclusions
+
+In this project, we look at the global housing market using key indicators such as the Home Price Index, Rent Index, Affordability Ratio, and the Home Price-to-Rent Ratio. Through our analysis, we identified different variations in affordability across countries, revealing that some markets, like Russia and the United Kingdom, offer more affordable housing when compared to other markets. 
+
+The data showed that high affordability does not always align with high or low rent prices, highlighting the how complex housing markets are. The weak positive relationship between price-to-rent ratios and affordability says that while these metrics can indicate general trends, they can’t capture all the economic, social, and policy factors that shape housing conditions in each market. 
+
+---
+
+
